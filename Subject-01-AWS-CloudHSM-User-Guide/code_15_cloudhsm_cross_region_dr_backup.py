@@ -1,0 +1,63 @@
+# Topic: Cross-Region CloudHSM Disaster Recovery Backup Replication
+# Keywords/Synonyms: CopyBackupToRegion, Disaster Recovery, Cross-Region, Backup Clone
+# Cloud, Pillar & Subject: AWS | Pillar-03 | Subject-01
+# Linked Notes: Subject-01 -> Notes [20, 21, 143]
+
+import os
+import boto3
+from botocore.exceptions import ClientError
+
+EXPECTED_ACCOUNT_ID = os.getenv("EXPECTED_ACCOUNT_ID", "123456789012")
+
+LEAST_PRIVILEGE_POLICY = {
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "CloudHSMCrossRegionDRBackup",
+            "Effect": "Allow",
+            "Action": [
+                "cloudhsm:CopyBackupToRegion",
+                "cloudhsm:DescribeBackups",
+                "cloudhsm:DeleteBackup"
+            ],
+            "Resource": "*"
+        }
+    ]
+}
+
+def verify_account_lock(sts_client=None):
+    sts = sts_client or boto3.client("sts")
+    account_id = sts.get_caller_identity().get("Account")
+    if account_id != EXPECTED_ACCOUNT_ID:
+        raise PermissionError(f"Blocked rogue account: {account_id}")
+    return account_id
+
+def replicate_backup_for_dr(source_backup_id, source_region="us-east-1", dest_region="us-west-2", hsm_client=None, sts_client=None):
+    verify_account_lock(sts_client)
+    if source_region == dest_region:
+        raise ValueError("Disaster recovery destination region must differ from source region")
+    client = hsm_client or boto3.client("cloudhsmv2", region_name=source_region)
+    resp = client.copy_backup_to_region(
+        DestinationRegion=dest_region,
+        BackupId=source_backup_id,
+        TagList=[{"Key": "Purpose", "Value": "CrossRegion-DR"}]
+    )
+    dest_backup = resp["DestinationBackup"]
+    return {
+        "source_backup_id": source_backup_id,
+        "dest_backup_id": dest_backup["BackupId"],
+        "dest_region": dest_backup["SourceRegion"]
+    }
+
+def cleanup_resources(dest_backup_id, dest_region="us-west-2", hsm_client=None, sts_client=None):
+    verify_account_lock(sts_client)
+    client = hsm_client or boto3.client("cloudhsmv2", region_name=dest_region)
+    if dest_backup_id:
+        try:
+            client.delete_backup(BackupId=dest_backup_id)
+        except ClientError:
+            pass
+    return {"status": "cleaned_dr_backup", "dest_backup_id": dest_backup_id}
+
+if __name__ == "__main__":
+    print("Ready to replicate CloudHSM backup across regions for DR")
