@@ -135,3 +135,139 @@
 * **Async Q&A:** Q1: Why alert <=15d cert expiry? A: Expired TLS certs halt KMS calls. Q2: Latency limit? A: 250ms.
 * **Operations & Kill-Switch:** Set XKS_STORE_ID & SECOPS_SNS_ARN; cleanup_resources().
 
+---
+
+## Part II: Production Control, Mutation & Kill-Switch Manual (All 22 Guards)
+
+### `code_01_symmetric_cmk_policy_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [1, 2, 7, 8, 9, 37, 38]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `ADMIN_ROLE_ARN / USER_ROLE_ARN` inside `code_01_symmetric_cmk_policy_guard.py`.
+* **3. Live Run & Check:** Execute `provision_hardened_symmetric_cmk()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id, alias_name)` in `code_01_symmetric_cmk_policy_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_02_envelope_encryption_data_key.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [1, 6, 7, 63, 102]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `EncryptionContext dictionary keys` inside `code_02_envelope_encryption_data_key.py`.
+* **3. Live Run & Check:** Execute `envelope_encrypt_payload()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(bundle_dict)` in `code_02_envelope_encryption_data_key.py` or detach/revoke the IAM execution role immediately.
+
+### `code_03_vpc_endpoint_via_service_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [1, 2, 12, 20, 25, 26]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `KMS_VPCE_ID / ALLOWED_SERVICE` inside `code_03_vpc_endpoint_via_service_guard.py`.
+* **3. Live Run & Check:** Execute `enforce_vpce_tunnel_policy()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_03_vpc_endpoint_via_service_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_04_org_rcp_data_perimeter_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [15, 27, 36]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `EXPECTED_ORG_ID scope` inside `code_04_org_rcp_data_perimeter_guard.py`.
+* **3. Live Run & Check:** Execute `deploy_kms_rcp_guardrail()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(policy_id, target_root_id)` in `code_04_org_rcp_data_perimeter_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_05_cross_account_ram_policy_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [29, 30, 31, 31A, 35]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `TRUSTED_PARTNER_ACCOUNT / AWS_RAM lock` inside `code_05_cross_account_ram_policy_guard.py`.
+* **3. Live Run & Check:** Execute `audit_cross_account_and_shared_keys()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_05_cross_account_ram_policy_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_06_scoped_grants_service_principal.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [16, 17, 19, 20, 23]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `DDB_TABLE_ARN / SERVICE_PRINCIPAL` inside `code_06_scoped_grants_service_principal.py`.
+* **3. Live Run & Check:** Execute `issue_idempotent_service_grant()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id, grant_id)` in `code_06_scoped_grants_service_principal.py` or detach/revoke the IAM execution role immediately.
+
+### `code_07_encryption_context_subset_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [17, 18, 22, 23, 33]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `REQUIRED_CONTEXT_KEYS list` inside `code_07_encryption_context_subset_guard.py`.
+* **3. Live Run & Check:** Execute `encrypt_with_verified_context()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_07_encryption_context_subset_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_08_abac_tag_alias_access_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [24, 25, 28, 29, 78, 79, 80]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `ALLOWED_ALIAS_PATTERN / Project tag` inside `code_08_abac_tag_alias_access_guard.py`.
+* **3. Live Run & Check:** Execute `bind_abac_tags_and_alias()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id, alias_name)` in `code_08_abac_tag_alias_access_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_09_asymmetric_ecc_rsa_signing_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [2, 6, 7, 25, 37, 39, 106]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `SIGN_ALGO (ECDSA_SHA_384)` inside `code_09_asymmetric_ecc_rsa_signing_guard.py`.
+* **3. Live Run & Check:** Execute `provision_signing_key_and_sign()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_09_asymmetric_ecc_rsa_signing_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_10_post_quantum_ml_kem_dsa_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [2, 3, 21, 39, 65, 66, 110, 113]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `PQ_KEM_SPEC (ML_KEM_1024)` inside `code_10_post_quantum_ml_kem_dsa_guard.py`.
+* **3. Live Run & Check:** Execute `establish_post_quantum_secret()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_10_post_quantum_ml_kem_dsa_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_11_hmac_mac_token_integrity_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [2, 7, 24, 37, 40, 41, 113]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `MAC_ALGO (HMAC_SHA_512)` inside `code_11_hmac_mac_token_integrity_guard.py`.
+* **3. Live Run & Check:** Execute `generate_and_verify_hmac_token()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_11_hmac_mac_token_integrity_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_12_multi_region_replica_governance.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [3, 24, 25, 31, 32, 41, 42]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `APPROVED_REPLICA_REGIONS list` inside `code_12_multi_region_replica_governance.py`.
+* **3. Live Run & Check:** Execute `create_and_replicate_mrk()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(primary_key_id, replica_key_id)` in `code_12_multi_region_replica_governance.py` or detach/revoke the IAM execution role immediately.
+
+### `code_13_multi_region_primary_failover.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [24, 32, 41, 42, 43]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `DR_REGION failover target` inside `code_13_multi_region_primary_failover.py`.
+* **3. Live Run & Check:** Execute `promote_replica_to_primary()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(mrk_key_id, original_region)` in `code_13_multi_region_primary_failover.py` or detach/revoke the IAM execution role immediately.
+
+### `code_14_byok_wrap_import_material_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [2, 21, 24, 43, 44, 45, 46, 47]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `WRAPPING_SPEC (RSA_4096) / valid_days` inside `code_14_byok_wrap_import_material_guard.py`.
+* **3. Live Run & Check:** Execute `prepare_and_import_external_key()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_14_byok_wrap_import_material_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_15_byok_expiration_emergency_purge.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [22, 45, 47, 48, 49, 85]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `MIN_EXPIRY_BUFFER_DAYS threshold` inside `code_15_byok_expiration_emergency_purge.py`.
+* **3. Live Run & Check:** Execute `audit_byok_expiration_window()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_15_byok_expiration_emergency_purge.py` or detach/revoke the IAM execution role immediately.
+
+### `code_16_automatic_ondemand_key_rotation.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [24, 34, 59, 60, 61, 62]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `MAX_ROTATION_DAYS (90-180 days)` inside `code_16_automatic_ondemand_key_rotation.py`.
+* **3. Live Run & Check:** Execute `enforce_rotation_and_audit_history()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_16_automatic_ondemand_key_rotation.py` or detach/revoke the IAM execution role immediately.
+
+### `code_17_cloudhsm_custom_key_store_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [2, 23, 50, 51, 52, 53, 54]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `CUSTOM_KEY_STORE_ID` inside `code_17_cloudhsm_custom_key_store_guard.py`.
+* **3. Live Run & Check:** Execute `verify_and_connect_cloudhsm_store()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(store_id)` in `code_17_cloudhsm_custom_key_store_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_18_external_key_store_xks_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [2, 23, 55, 56, 57, 58, 86]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `XKS_STORE_ID / VPC_ENDPOINT_SERVICE` inside `code_18_external_key_store_xks_guard.py`.
+* **3. Live Run & Check:** Execute `audit_xks_proxy_security()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(store_id)` in `code_18_external_key_store_xks_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_19_nitro_enclave_tpm_attestation_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [2, 16, 20, 21, 90, 91, 92, 93]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `APPROVED_PCR0_HASH (96-hex SHA-384)` inside `code_19_nitro_enclave_tpm_attestation_guard.py`.
+* **3. Live Run & Check:** Execute `enforce_nitro_pcr0_policy()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_19_nitro_enclave_tpm_attestation_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_20_idle_key_safe_deletion_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [49, 63, 64, 71, 72]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `SAFE_DELETION_DAYS (30 days)` inside `code_20_idle_key_safe_deletion_guard.py`.
+* **3. Live Run & Check:** Execute `safely_disable_and_schedule_deletion()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources(key_id)` in `code_20_idle_key_safe_deletion_guard.py` or detach/revoke the IAM execution role immediately.
+
+### `code_21_cloudtrail_kms_tampering_alarm.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [67, 68, 69, 70, 71, 72]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `CLOUDTRAIL_LOG_GROUP / SECOPS_SNS_ARN` inside `code_21_cloudtrail_kms_tampering_alarm.py`.
+* **3. Live Run & Check:** Execute `deploy_kms_tampering_detector()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources()` in `code_21_cloudtrail_kms_tampering_alarm.py` or detach/revoke the IAM execution role immediately.
+
+### `code_22_cloudwatch_xks_latency_cert_guard.py` — Control & Kill-Switch
+* **1. Activation Input:** Export `EXPECTED_ACCOUNT_ID="123456789012"` and `AWS_DEFAULT_REGION` | Source: `Notes [58, 73, 74, 75, 76, 86]`.
+* **2. Strict vs. Relaxed Tuning:** Edit `LEAST_PRIVILEGE_POLICY` or `XKS_STORE_ID / 15-day cert threshold` inside `code_22_cloudwatch_xks_latency_cert_guard.py`.
+* **3. Live Run & Check:** Execute `deploy_xks_health_alarms()` after `verify_account_lock()` passes.
+* **4. Emergency Kill-Switch:** Run `cleanup_resources()` in `code_22_cloudwatch_xks_latency_cert_guard.py` or detach/revoke the IAM execution role immediately.
+
