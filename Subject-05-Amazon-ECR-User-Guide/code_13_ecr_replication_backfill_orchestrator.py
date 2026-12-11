@@ -40,8 +40,8 @@ def start_historical_replication_backfill(dest_registry_id, ecr_client=None):
         raise ValueError("BACKFILL_ERROR: Valid 12-digit destination registry ID is mandatory")
     ecr = ecr_client or boto3.client("ecr")
     try:
-        resp = ecr.start_replication_backfill(destinationRegion=DR_REGION, destinationRegistryId=dest_registry_id)
-        return {"backfill_id": resp["backfillId"], "status": resp["status"], "region": DR_REGION}
+        resp = ecr.start_replication_backfill(destination={"region": DR_REGION, "registryId": dest_registry_id})
+        return {"backfill_id": resp["replicationBackfillId"], "status": resp["status"], "region": DR_REGION}
     except ClientError as exc:
         raise RuntimeError(f"Replication backfill start failed: {exc.response['Error']['Code']}") from exc
 
@@ -49,7 +49,7 @@ def cleanup_resources(backfill_id, ecr_client=None):
     verify_account_lock()
     ecr = ecr_client or boto3.client("ecr")
     try:
-        ecr.stop_replication_backfill(backfillId=backfill_id)
+        ecr.stop_replication_backfill(replicationBackfillId=backfill_id)
         return {"status": "BACKFILL_STOPPED", "backfill_id": backfill_id}
     except ClientError as exc:
         return {"status": "CLEANUP_SKIPPED", "reason": exc.response["Error"]["Code"]}

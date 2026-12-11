@@ -40,7 +40,7 @@ def exclude_scanner_from_pull_time_updates(principal_arn=SCANNER_ROLE_ARN, ecr_c
         raise ValueError("EXCLUSION_ERROR: Valid IAM Role ARN required for pull-time update exclusion")
     ecr = ecr_client or boto3.client("ecr")
     try:
-        resp = ecr.create_pull_time_update_exclusion(principalArn=principal_arn)
+        resp = ecr.register_pull_time_update_exclusion(principalArn=principal_arn)
         return {"excluded_principal": resp["principalArn"], "pull_time_protected": True}
     except ClientError as exc:
         raise RuntimeError(f"Pull-time exclusion failed: {exc.response['Error']['Code']}") from exc
@@ -49,7 +49,7 @@ def cleanup_resources(principal_arn=SCANNER_ROLE_ARN, ecr_client=None):
     verify_account_lock()
     ecr = ecr_client or boto3.client("ecr")
     try:
-        ecr.delete_pull_time_update_exclusion(principalArn=principal_arn)
+        ecr.deregister_pull_time_update_exclusion(principalArn=principal_arn)
         return {"status": "PULL_TIME_EXCLUSION_REMOVED", "principal": principal_arn}
     except ClientError as exc:
         return {"status": "CLEANUP_SKIPPED", "reason": exc.response["Error"]["Code"]}
