@@ -1,6 +1,6 @@
 # Subject-05: Amazon ECR User Guide
 
-> **Status:** `HARDENED & VERIFIED: 100% | VULNERABLE / FAILED: 0` | **Notes:** `[1–24]` (Dec 2026 Verified)
+> **Status:** `HARDENED & VERIFIED: 100% | VULNERABLE / FAILED: 0` (Moto + Botocore Stubber Verified) | **Notes:** `[1–24]` (Dec 2026 Verified)
 
 ## Part I: Architect X-Ray & Async Q&A
 
